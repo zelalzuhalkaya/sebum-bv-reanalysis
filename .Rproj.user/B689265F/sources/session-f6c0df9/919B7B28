@@ -1,0 +1,27 @@
+{
+    "id": "919B7B28",
+    "path": "~/sebum_bv_analysis/R:05_loadings.R",
+    "project_path": "R:05_loadings.R",
+    "type": "r_source",
+    "hash": "0",
+    "contents": "",
+    "dirty": true,
+    "created": 1779902039040.0,
+    "source_on_save": false,
+    "relative_order": 6,
+    "properties": {
+        "tempName": "Untitled1",
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "55,40",
+        "scrollLine": "37"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1779902048,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1779902087894,
+    "read_only": false,
+    "read_only_alternatives": []
+}

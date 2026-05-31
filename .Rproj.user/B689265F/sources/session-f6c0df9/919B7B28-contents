@@ -1,0 +1,56 @@
+# --- Faz 3.1: PCA loadings analizi ---
+
+# 1. Loadings matrisini al
+loadings <- as.data.frame(pca_model@loadingMN[, 1:2])
+colnames(loadings) <- c("PC1_load", "PC2_load")
+loadings$feature_id <- rownames(loadings)
+
+# 2. Feature ID'lerinden m/z ve RT çıkar
+loadings$mz <- as.numeric(sub(".*_mz([0-9.]+)_rt.*", "\\1", loadings$feature_id))
+loadings$rt <- as.numeric(sub(".*_rt([0-9.]+)$",     "\\1", loadings$feature_id))
+
+# 3. PC1 katkı sıralaması
+loadings <- loadings %>%
+  mutate(PC1_abs = abs(PC1_load)) %>%
+  arrange(desc(PC1_abs))
+
+cat("=== PC1'i en güçlü çeken 20 feature ===\n")
+print(loadings %>% head(20) %>% 
+        select(feature_id, PC1_load, mz, rt))
+
+# 4. PC1+ yönünü çekenler (kuyruğa doğru iten — eğer kuyruk PC1+ yönündeyse)
+cat("\n=== PC1 (+) yönüne çekenler — kuyruğa doğru ===\n")
+pc1_pos <- loadings %>%
+  filter(PC1_load > 0) %>%
+  arrange(desc(PC1_load))
+print(pc1_pos %>% head(15) %>% select(feature_id, PC1_load, mz, rt))
+
+# 5. PC1 (−) yönüne çekenler — ana buluttan ters yöne
+cat("\n=== PC1 (−) yönüne çekenler — ana bulutu çekenler ===\n")
+pc1_neg <- loadings %>%
+  filter(PC1_load < 0) %>%
+  arrange(PC1_load)
+print(pc1_neg %>% head(15) %>% select(feature_id, PC1_load, mz, rt))
+
+# 6. Görselleştirme: loadings plot
+loadings_plot <- ggplot(loadings, aes(x = PC1_load, y = PC2_load)) +
+  geom_hline(yintercept = 0, color = "gray70") +
+  geom_vline(xintercept = 0, color = "gray70") +
+  geom_point(alpha = 0.3, size = 0.8) +
+  # En güçlü 10 PC1+ feature'ı işaretle
+  geom_point(data = pc1_pos %>% head(10), 
+             color = "#E63946", size = 2.5) +
+  # En güçlü 10 PC1− feature'ı işaretle
+  geom_point(data = pc1_neg %>% head(10), 
+             color = "#2E86AB", size = 2.5) +
+  labs(
+    title = "PCA Loadings: feature'ların PC1/PC2'ye katkısı",
+    subtitle = "Kırmızı: kuyruğu çekenler (PC1+) | Mavi: ana bulutu çekenler (PC1−)",
+    x = "PC1 loading",
+    y = "PC2 loading"
+  ) +
+  theme_minimal()
+
+print(loadings_plot)
+ggsave("figures/05_loadings.png", loadings_plot, 
+       width = 8, height = 6, dpi = 150)

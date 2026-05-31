@@ -1,0 +1,28 @@
+{
+    "id": "CCBDEF7B",
+    "path": null,
+    "project_path": null,
+    "type": "object_explorer",
+    "hash": "0",
+    "contents": "",
+    "dirty": false,
+    "created": 1779631504275.0,
+    "source_on_save": false,
+    "relative_order": 1,
+    "properties": {
+        "id": "e2d13f0a70d240ecaf1e7368658341d0",
+        "name": "msgEnv",
+        "title": "msgEnv",
+        "language": "R",
+        "source_window_id": "",
+        "Source": "Source"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 0,
+    "encoding": "",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1779631504275,
+    "read_only": false,
+    "read_only_alternatives": []
+}

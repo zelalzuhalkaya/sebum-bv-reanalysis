@@ -1,0 +1,39 @@
+# --- Faz 4.1: CVg hesabı (between-subject biological variation) ---
+
+# Sadece kontrol örnekleri kullan (n=56, sağlıklı popülasyon)
+control_ids <- group_info$sample_id[group_info$group == "Control Group"]
+cat("Control sample sayısı:", length(control_ids), "\n")
+
+# intensity_filtered (raw scale) üzerinde çalış — log değil
+# Çünkü CV = SD/mean × 100 raw scale'de hesaplanır
+control_matrix <- intensity_filtered[control_ids, ]
+
+# Sıfırları NA yap, gerçek (non-zero) değerlerden CV hesapla
+control_for_cv <- control_matrix
+control_for_cv[control_for_cv == 0] <- NA
+
+# Her feature için CVg
+cvg_per_feature <- apply(control_for_cv, 2, function(x) {
+  m <- mean(x, na.rm = TRUE)
+  s <- sd(x, na.rm = TRUE)
+  if (is.na(m) || m == 0) return(NA)
+  (s / m) * 100
+})
+
+# Özet
+cat("\n=== CVg dağılımı (controls, n=", length(control_ids), ") ===\n", sep = "")
+cat("Min:    ", round(min(cvg_per_feature, na.rm = TRUE), 2), "%\n")
+cat("Medyan: ", round(median(cvg_per_feature, na.rm = TRUE), 2), "%\n")
+cat("Ortalama:", round(mean(cvg_per_feature, na.rm = TRUE), 2), "%\n")
+cat("Max:    ", round(max(cvg_per_feature, na.rm = TRUE), 2), "%\n")
+cat("NA sayısı:", sum(is.na(cvg_per_feature)), "\n")
+
+# CVa + CVg birleşik tablo
+bv_df <- tibble(
+  feature_id = colnames(intensity_filtered),
+  cva = cva_per_feature,
+  cvg = cvg_per_feature
+) %>% 
+  filter(!is.na(cvg) & !is.na(cva))
+
+cat("\nFinal feature sayısı:", nrow(bv_df), "\n")

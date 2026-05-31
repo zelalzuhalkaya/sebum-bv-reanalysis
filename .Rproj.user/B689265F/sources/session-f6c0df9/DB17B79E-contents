@@ -1,0 +1,81 @@
+# --- Faz 3.2: Kontaminasyon filtresi ---
+
+# 1. Mass defect hesapla
+calc_mass_defect <- function(mz) {
+  mz - floor(mz)
+}
+
+# 2. Tüm filtrelenmiş features için RT, m/z ve identification çek
+feature_meta <- tibble(
+  feature_id = colnames(intensity_log),
+  mz         = as.numeric(sub(".*_mz([0-9.]+)_rt.*", "\\1", colnames(intensity_log))),
+  rt         = as.numeric(sub(".*_rt([0-9.]+)$",     "\\1", colnames(intensity_log)))
+)
+feature_meta$mass_defect <- calc_mass_defect(feature_meta$mz)
+
+# Identification durumunu MAF'tan eşle
+maf_idx <- as.integer(sub("^F([0-9]+)_.*", "\\1", feature_meta$feature_id))
+feature_meta$annotation <- maf$metabolite_identification[maf_idx]
+feature_meta$is_unknown <- feature_meta$annotation == "unknown"
+
+# 3. Genel istatistik: ne kadar feature tanımlanmamış?
+cat("Toplam feature:", nrow(feature_meta), "\n")
+cat("'Unknown' olarak işaretli:", sum(feature_meta$is_unknown), 
+    " (", round(mean(feature_meta$is_unknown) * 100, 1), "%)\n")
+
+# 4. Kontaminasyon şüphelisi feature'lar:
+#    - RT < 0.7 (void volume) VEYA
+#    - mass_defect < 0.2 ve unknown ve m/z > 700 (PEG/polimer şüphesi)
+suspect <- (feature_meta$rt < 0.7) | 
+  (feature_meta$mass_defect < 0.20 & 
+     feature_meta$is_unknown & 
+     feature_meta$mz > 700)
+
+cat("\nKontaminasyon şüphelisi feature:", sum(suspect), "\n")
+cat("Filtrelenecek oran:", round(mean(suspect) * 100, 1), "%\n")
+
+# 5. Şüphelileri çıkar, temizlenmiş matris oluştur
+intensity_clean <- intensity_log[, !suspect]
+cat("\nTemizlenmiş matris:", nrow(intensity_clean), "×", ncol(intensity_clean), "\n")
+
+# 6. PCA'yı tekrar çalıştır
+pca_clean <- opls(intensity_clean, 
+                  predI = 5, scaleC = "standard",
+                  info.txtC = "none", fig.pdfC = "none")
+
+r2x_clean <- pca_clean@modelDF$R2X
+cat("\n=== TEMİZLENMİŞ PCA ===\n")
+cat("PC1:", round(r2x_clean[1] * 100, 2), "% | PC2:", round(r2x_clean[2] * 100, 2), "%\n")
+
+# 7. Plot
+scores_clean <- as.data.frame(pca_clean@scoreMN[, 1:2])
+colnames(scores_clean) <- c("PC1", "PC2")
+scores_clean$sample_id <- rownames(scores_clean)
+scores_clean$group <- group_info$group
+
+group_colors <- c(
+  "Quality Control"                       = "gray60",
+  "Control Group"                         = "#2E86AB",
+  "Parkinson's Disease not on Medication" = "#E63946",
+  "Parkinson's Disease on Medication"     = "#F4A261"
+)
+
+pca_clean_plot <- ggplot(scores_clean, aes(x = PC1, y = PC2, color = group)) +
+  geom_point(size = 2.5, alpha = 0.75) +
+  scale_color_manual(values = group_colors) +
+  labs(
+    title = "PCA: kontaminasyon filtresinden sonra",
+    subtitle = paste0("Filtrelenmiş: ", sum(suspect), 
+                      " şüpheli feature çıkarıldı | Kalan: ",
+                      ncol(intensity_clean), " feature"),
+    x = paste0("PC1 (", round(r2x_clean[1] * 100, 1), "%)"),
+    y = paste0("PC2 (", round(r2x_clean[2] * 100, 1), "%)"),
+    color = "Group"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom",
+        plot.title = element_text(face = "bold"))
+
+print(pca_clean_plot)
+ggsave("figures/06_pca_after_contam_filter.png", pca_clean_plot, 
+       width = 8, height = 6, dpi = 150)
